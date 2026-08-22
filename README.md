@@ -12,7 +12,7 @@ Logistics and supply chain networks contribute significantly to corporate greenh
 
 ## Dashboard Preview
 
-![GreenFleet Dashboard Preview](powerbi/dashboard_preview.png)
+![GreenFleet Dashboard Preview](powerbi/Dashboard_preview.png.jpg)
 
 *The interactive Power BI dashboard featuring a geospatial hub map, fleet emission distribution chart, dynamic KPI metric cards, and a real-time "What-If" efficiency slider.*
 
