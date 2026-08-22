@@ -10,6 +10,14 @@ Logistics and supply chain networks contribute significantly to corporate greenh
 
 ---
 
+## Dashboard Preview
+
+![GreenFleet Dashboard Preview](powerbi/dashboard_preview.png)
+
+*The interactive Power BI dashboard featuring a geospatial hub map, fleet emission distribution chart, dynamic KPI metric cards, and a real-time "What-If" efficiency slider.*
+
+---
+
 ## Key Features
 
 * **Relational Data Modeling:** Normalized raw logistics data into a relational schema tracking origin, destination, vehicle class, fuel consumption, and distance.
@@ -45,115 +53,3 @@ Logistics and supply chain networks contribute significantly to corporate greenh
    ├── Fleet Breakdown Chart (Vehicle type & fuel source)
    ├── What-If Parameter Slicer (Efficiency target modeling)
    └── Dynamic KPI Cards (Baseline, Optimized, Total Saved CO2e)
-
-```
-
----
-
-## SQL Analytics & Core Queries
-
-### 1. Dynamic Emission Calculation View
-
-```sql
-CREATE OR REPLACE VIEW v_shipment_emissions AS
-SELECT 
-    shipment_id,
-    origin_city,
-    destination_city,
-    CONCAT(origin_city, ' -> ', destination_city) AS route,
-    distance_km,
-    vehicle_type,
-    fuel_type,
-    fuel_consumed_liters,
-    ROUND(
-        CASE 
-            WHEN fuel_type = 'Diesel' THEN fuel_consumed_liters * 2.68
-            WHEN fuel_type = 'CNG' THEN fuel_consumed_liters * 2.66
-            WHEN fuel_type = 'EV' THEN 0.0
-            ELSE 0.0 
-        END, 2
-    ) AS total_emissions_kg_co2
-FROM shipments;
-
-```
-
-### 2. High-Emission Route Identification
-
-```sql
-SELECT 
-    route,
-    COUNT(shipment_id) AS total_shipments,
-    ROUND(SUM(distance_km), 2) AS total_distance_km,
-    ROUND(SUM(total_emissions_kg_co2), 2) AS total_route_emissions_kg
-FROM v_shipment_emissions
-GROUP BY route
-ORDER BY total_route_emissions_kg DESC
-LIMIT 5;
-
-```
-
-### 3. Route Optimization Simulation (Targeting Top Quartile)
-
-```sql
-WITH ranked_shipments AS (
-    SELECT 
-        total_emissions_kg_co2,
-        NTILE(4) OVER (ORDER BY total_emissions_kg_co2 DESC) AS quartile
-    FROM v_shipment_emissions
-)
-SELECT 
-    ROUND(SUM(total_emissions_kg_co2), 2) AS baseline_emissions_kg,
-    ROUND(SUM(CASE WHEN quartile = 1 THEN total_emissions_kg_co2 * 0.80 ELSE total_emissions_kg_co2 END), 2) AS optimized_emissions_kg,
-    ROUND((1 - SUM(CASE WHEN quartile = 1 THEN total_emissions_kg_co2 * 0.80 ELSE total_emissions_kg_co2 END) / SUM(total_emissions_kg_co2)) * 100, 2) AS pct_reduction
-FROM ranked_shipments;
-
-```
-
----
-
-## Power BI DAX Measures
-
-* **Optimized Emissions (kg):**
-```dax
-Optimized_Emissions_kg = SUM('greenfleet_db v_shipment_emissions'[total_emissions_kg_co2]) * (1 - 'Efficiency Target'[Efficiency Target Value])
-
-```
-
-
-* **Total CO2e Saved (kg):**
-```dax
-Total_CO2_Saved_kg = SUM('greenfleet_db v_shipment_emissions'[total_emissions_kg_co2]) - [Optimized_Emissions_kg]
-
-```
-
-
-
----
-
-## Key Results & Business Impact
-
-| Metric | Baseline | Optimized (12% Target) | Absolute Impact |
-| --- | --- | --- | --- |
-| **Total Carbon Footprint** | **29,113.56 kg CO2e** | **25,619.93 kg CO2e** | **-3,493.63 kg CO2e** |
-| **Primary Emission Bottleneck** | Mumbai $\rightarrow$ Durgapur | Targeted for EV/Route Shift | 2,554.00 kg CO2e isolated |
-| **Top Contributing Fleet Segment** | Heavy Trucks (Diesel) | Fleet re-allocation priority | ~75% of overall emissions |
-
----
-
-## Setup & Reproduction Instructions
-
-1. **Database Setup:**
-* Install MySQL Server and Workbench.
-* Execute schema and view definition scripts from `/sql/schema_and_views.sql`.
-* Import `shipments_data.csv` into the `shipments` table.
-
-
-2. **Power BI Setup:**
-* Ensure `MySQL Connector/NET` is installed.
-* Open Power BI Desktop, connect to `localhost:3306` database `greenfleet_db`.
-* Load `v_shipment_emissions` and `v_route_summary`.
-* Open `GreenFleet_Analytics.pbix` to view the pre-built interactive dashboard.
-
-
-
----
